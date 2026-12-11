@@ -1,0 +1,2155 @@
+/* --- Schriften ----------------------------------------------------------
+   Kopien aus web/public/fonts, im Theme statt auf daifestival.dance: pretix
+   erlaubt Schriften nur von der eigenen Adresse und keine Stile im HTML. */
+@font-face { font-family: 'Anton'; font-style: normal; font-weight: 400; font-display: swap; src: url('anton-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Anton'; font-style: normal; font-weight: 400; font-display: swap; src: url('anton-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+@font-face { font-family: 'Funnel Display'; font-style: normal; font-weight: 300 800; font-display: swap; src: url('funnel-display-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Funnel Display'; font-style: normal; font-weight: 300 800; font-display: swap; src: url('funnel-display-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+
+/* =========================================================================
+   D.AI TICKETSHOP — alle Seiten in der Sprache des Widgets
+   (Runde 7, 11.09.2026 — Auftrag Veranstalter: "alles soll einheitlich wie ein
+   Shop-System aussehen")
+
+   DIESE DATEI IST EINE UEBERSETZUNG, KEIN EIGENER ENTWURF. Die Vorlage
+   ist `web/src/styles/pretix-widget.css` — das Widget, das auf
+   daifestival.dance vor dem Kauf steht. Wer hier etwas aendert, muss
+   dort nachsehen, ob es noch zusammenpasst; die beiden Haelften sind
+   fuer den Kaeufer EINE Flaeche, auch wenn sie aus zwei Systemen kommen.
+
+   WAS UEBERNOMMEN WIRD
+   - Der VERLAUF als Grund: oben fast Paper, unten Lilac. Nicht flach.
+   - MILCHGLAS-BLOECKE (45 % Weiss), die den Verlauf durchscheinen
+     lassen, statt Paper-Karten mit Rahmen.
+   - ANTON nur fuer Ticketnamen und Seitentitel. Blocktitel stehen in
+     der Grotesk — sonst schreien zwei Ebenen gleichzeitig.
+   - EINE SCHRIFT fuer alles andere. Die Mono-Kicker und Mono-Preise der
+     Runden 2–6 sind ersatzlos weg: Sie waren der Laerm, der die Seite
+     alt aussehen liess.
+   - Der HOVER-MARKER hinter dem Ticketnamen: Neon fuer alles D.AI,
+     Schwarz fuer die Nights.
+   - Die ABGESCHNITTENE ECKE nur noch am Kauf-Knopf. An grossen Flaechen
+     sah sie wie ein Fehler im Zuschnitt aus.
+   - KEINE Rundungen, keine Rahmen an den Bloecken, keine Schatten.
+
+   WAS VERSCHWINDET (bewusst, nicht vergessen)
+   - Die Vollfarb-Balken ueber den Kategorien (Runde 6). Sie waren das
+     Lauteste der Seite und haben mit dem Widget nichts zu tun.
+   - Orchid als Akzentfarbe. Im Widget kommt es nicht mehr vor; Links
+     tragen Ink mit Unterstreichung, Hover faerbt die Linie neon.
+   - Der Mono-Zaehler "01 — " vor den Kategorien.
+
+   MOBILE FIRST: Die Basis ist die Handy-Fassung, Desktop kommt als
+   min-width-Erweiterung obendrauf.
+   ========================================================================= */
+
+:root {
+  --dai-paper: #f6f2ea;
+  --dai-ink: #17121c;
+  --dai-neon: #ff6a00;
+  --dai-orchid: #7b3fe4;
+  --dai-lilac: #b3a2f5;
+
+  --dai-sans: 'Funnel Display', -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --dai-anton: 'Anton', Impact, sans-serif;
+
+  /* MILCHGLAS mit 45 % Deckkraft — gemessen wie im Widget: Darunter
+     faellt gedaempfter Text ueber dem Lilac-Ende des Verlaufs auf
+     4.17:1 und damit unter die Norm. Mit 45 % sind es 4.53. */
+  --dai-scheibe: rgba(255, 255, 255, 0.45);
+  --dai-linie: rgba(23, 18, 28, 0.12);
+  --dai-fuellung: rgba(23, 18, 28, 0.1);
+
+  --dai-dauer: 220ms;
+  --dai-kurve: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Der helle Anfang des Verlaufs. Fallback vorberechnet, moderne
+     Browser mischen live. */
+  --dai-hell: #ddd6ee;
+}
+
+@supports (color: color-mix(in oklab, red, blue)) {
+  :root {
+    --dai-hell: color-mix(in oklab, var(--dai-lilac) 32%, var(--dai-paper));
+  }
+}
+
+/* ============================================================
+   PRETIX' EIGENE PALETTE UMLEGEN — der zentrale Hebel
+
+   pretix baut sein Bootstrap-Theme auf CSS-Variablen auf: rund 100
+   Stueck, aus fuenf Grundfarben abgeleitet (primary, success, info,
+   warning, danger) plus Radien und Schrift. SIE HIER EINMAL UMZULEGEN
+   ERSETZT HUNDERT EINZELREGELN — und erreicht Stellen, die man beim
+   Durchklicken nie alle findet: Fokusringe, Auswahlfelder, Icons in
+   Meldungen, Zustands-Chips, Tabellenkanten.
+
+   Gemessen im gerenderten CSS: `--pretix-brand-primary` allein steckt
+   in 61 Regeln, `border-radius-base` in 60.
+
+   DIE ZUORDNUNG
+   - primary, success, info, danger  → Ink. Unsere Palette hat kein
+     Gruen und kein Rot; Zustaende trennt die Sprache, nicht die Farbe.
+     Der gruene Riesenhaken auf der Bestellseite kam von hier.
+   - warning                        → Neon. Was den Kaeufer betrifft
+     (Testmodus, offene Zahlung), traegt die Signalfarbe.
+   - alle `darken`/`shade`-Stufen   → Ink (Hover- und Textzustaende).
+   - alle `lighten`/`tint`-Stufen   → helle Flaechen; ab Stufe 30 fast
+     weiss, darunter ein mittlerer Ton, damit Text darauf noch traegt.
+   - Radien                         → 0. Die Marke hat keine Rundungen.
+   - Schrift                        → unsere Grotesk, damit auch
+     Bausteine ohne eigene Regel sie tragen.
+
+   NICHT ANGETASTET: `--pretix-*-icon` (SVG-Data-URIs) und
+   `--pretix-body-bg-white-0/1` (Rechenhilfen fuer Abstaende, keine
+   Farben).
+   ============================================================ */
+:root {
+  --pretix-brand-danger: var(--dai-ink);
+  --pretix-brand-danger-darken-10: var(--dai-ink);
+  --pretix-brand-danger-darken-15: var(--dai-ink);
+  --pretix-brand-danger-darken-17: var(--dai-ink);
+  --pretix-brand-danger-darken-20: var(--dai-ink);
+  --pretix-brand-danger-darken-30: var(--dai-ink);
+  --pretix-brand-danger-darken-5: var(--dai-ink);
+  --pretix-brand-danger-lighten-15: var(--dai-ink);
+  --pretix-brand-danger-lighten-25: color-mix(in oklab, var(--dai-ink) 38%, var(--dai-paper));
+  --pretix-brand-danger-lighten-30: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-danger-lighten-33: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-danger-lighten-43: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-danger-lighten-45: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-danger-lighten-5: var(--dai-ink);
+  --pretix-brand-danger-shade-25: var(--dai-ink);
+  --pretix-brand-danger-shade-42: var(--dai-ink);
+  --pretix-brand-danger-tint-50: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-danger-tint-85: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-info: var(--dai-ink);
+  --pretix-brand-info-darken-10: var(--dai-ink);
+  --pretix-brand-info-darken-17: var(--dai-ink);
+  --pretix-brand-info-darken-20: var(--dai-ink);
+  --pretix-brand-info-darken-30: var(--dai-ink);
+  --pretix-brand-info-darken-5: var(--dai-ink);
+  --pretix-brand-info-lighten-23: color-mix(in oklab, var(--dai-ink) 38%, var(--dai-paper));
+  --pretix-brand-info-lighten-25: color-mix(in oklab, var(--dai-ink) 38%, var(--dai-paper));
+  --pretix-brand-info-lighten-30: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-info-lighten-33: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-info-shade-25: var(--dai-ink);
+  --pretix-brand-info-shade-42: var(--dai-ink);
+  --pretix-brand-info-tint-85: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-primary: var(--dai-ink);
+  --pretix-brand-primary-darken-10: var(--dai-ink);
+  --pretix-brand-primary-darken-15: var(--dai-ink);
+  --pretix-brand-primary-darken-17: var(--dai-ink);
+  --pretix-brand-primary-darken-20: var(--dai-ink);
+  --pretix-brand-primary-darken-30: var(--dai-ink);
+  --pretix-brand-primary-darken-5: var(--dai-ink);
+  --pretix-brand-primary-lighten-20: color-mix(in oklab, var(--dai-ink) 38%, var(--dai-paper));
+  --pretix-brand-primary-lighten-23-saturate-2: color-mix(in oklab, var(--dai-ink) 38%, var(--dai-paper));
+  --pretix-brand-primary-lighten-28-saturate-20: color-mix(in oklab, var(--dai-ink) 38%, var(--dai-paper));
+  --pretix-brand-primary-lighten-30: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-primary-lighten-40: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-primary-lighten-48: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-primary-lighten-5: var(--dai-ink);
+  --pretix-brand-primary-lighten-50: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-primary-lighten-53: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-primary-lighten-55: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-primary-shade-25: var(--dai-ink);
+  --pretix-brand-primary-shade-42: var(--dai-ink);
+  --pretix-brand-primary-tint-90: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-success: var(--dai-ink);
+  --pretix-brand-success-darken-10: var(--dai-ink);
+  --pretix-brand-success-darken-12: var(--dai-ink);
+  --pretix-brand-success-darken-15: var(--dai-ink);
+  --pretix-brand-success-darken-17: var(--dai-ink);
+  --pretix-brand-success-darken-20: var(--dai-ink);
+  --pretix-brand-success-darken-30: var(--dai-ink);
+  --pretix-brand-success-darken-5: var(--dai-ink);
+  --pretix-brand-success-lighten-10: var(--dai-ink);
+  --pretix-brand-success-lighten-20: color-mix(in oklab, var(--dai-ink) 38%, var(--dai-paper));
+  --pretix-brand-success-lighten-30: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-success-lighten-35: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-success-lighten-38: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-success-lighten-40: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-success-lighten-48: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-success-lighten-50: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-success-shade-25: var(--dai-ink);
+  --pretix-brand-success-shade-42: var(--dai-ink);
+  --pretix-brand-success-tint-50: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-success-tint-85: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-warning: var(--dai-neon);
+  --pretix-brand-warning-darken-10: var(--dai-ink);
+  --pretix-brand-warning-darken-15: var(--dai-ink);
+  --pretix-brand-warning-darken-17: var(--dai-ink);
+  --pretix-brand-warning-darken-20: var(--dai-ink);
+  --pretix-brand-warning-darken-25: var(--dai-ink);
+  --pretix-brand-warning-darken-30: var(--dai-ink);
+  --pretix-brand-warning-darken-35: var(--dai-ink);
+  --pretix-brand-warning-darken-5: var(--dai-ink);
+  --pretix-brand-warning-lighten-12: var(--dai-neon);
+  --pretix-brand-warning-lighten-31: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-warning-lighten-35: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-warning-lighten-40: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-warning-lighten-41: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-warning-lighten-43: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-warning-shade-25: var(--dai-ink);
+  --pretix-brand-warning-shade-42: var(--dai-ink);
+  --pretix-brand-warning-tint-50: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-warning-tint-85: color-mix(in oklab, var(--dai-lilac) 20%, #fff);
+  --pretix-brand-warning-transparent-60: rgba(255, 106, 0, 0.6);
+
+  --pretix-border-radius-base: 0;
+  --pretix-border-radius-large: 0;
+  --pretix-border-radius-small: 0;
+
+  --pretix-link-contrast-color: var(--dai-ink);
+  --pretix-link-hover-contrast-color: var(--dai-ink);
+
+  --pretix-font-family-sans-serif: var(--dai-sans);
+}
+
+/* ============================================================
+   DER GRUND
+   ============================================================ */
+/* DER VERLAUF LAEUFT UEBER EINE BILDSCHIRMHOEHE, nicht ueber die ganze
+   Seite: Ein Checkout kann 3000px lang werden, ueber diese Strecke
+   gestreckt waere der Verlauf unsichtbar. So beginnt jede Seite hell
+   und steht ab einer Bildschirmhoehe in Lilac — derselbe Eindruck wie
+   im Widget, unabhaengig von der Seitenlaenge. */
+body {
+  background-color: var(--dai-lilac);
+  background-image: linear-gradient(180deg, var(--dai-hell) 0%, var(--dai-lilac) 100%);
+  background-repeat: no-repeat;
+  background-size: 100% 100vh;
+  color: var(--dai-ink);
+  font-family: var(--dai-sans);
+  font-size: 15px;
+}
+
+.container,
+.main-box {
+  background: transparent;
+}
+
+/* ============================================================
+   DER KOPF — Logo und Kalenderblatt (page_header.html)
+   ============================================================ */
+/* Der Kopf haengt AUSSERHALB von pretix' Container (Signal
+   `html_page_header`). Das Template wickelt ihn deshalb selbst in
+   `.container` — hier stehen nur die Abstaende. */
+.dai-kopfzone {
+  padding-block: 18px 0;
+}
+
+/* Der Kopf-Block ist das Gegenstueck zu `TicketKopf` auf der Website:
+   dieselbe Milchglas-Scheibe, dasselbe Kalenderblatt, dieselben
+   Schriftgroessen. Er ist das erste, was der Kaeufer nach dem Widget
+   sieht — hier entscheidet sich, ob der Uebergang auffaellt. */
+.dai-kopf {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 18px;
+  padding: 18px;
+  background: var(--dai-scheibe);
+}
+
+/* Das Partner-Band (page_header.html): BW-Bank GiroXtend auf jeder
+   Seite. Bewusst schmal und ruhig (Veranstalter, 01.12.), wie der Streifen in
+   den Mails. Das Ticket-PDF behaelt seine grosse Leiste. */
+.dai-partner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 20px;
+  margin: -6px 0 18px;
+  padding: 6px 18px;
+  background: var(--dai-ink);
+  color: var(--dai-paper);
+}
+
+.dai-partner-angebot {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.dai-partner-marke {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 0 auto;
+}
+
+.dai-partner-label {
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--dai-hell);
+  white-space: nowrap;
+}
+
+.dai-partner-logo {
+  display: block;
+  height: 22px;
+  width: auto;
+}
+
+/* Das Kalenderblatt: der einzige harte Kontrast der Seite. */
+.dai-blatt {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--dai-ink);
+  color: var(--dai-paper);
+  line-height: 1;
+}
+
+.dai-monat {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.dai-tag {
+  font-family: var(--dai-anton);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 0.95;
+}
+
+.dai-strich {
+  width: 12px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.dai-kopf-text {
+  min-width: 0;
+}
+
+.dai-kopf-name {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--dai-ink);
+}
+
+.dai-kopf .dai-kopf-name a,
+.dai-kopf-name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.dai-kopf .dai-kopf-name a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--dai-neon);
+}
+
+.dai-kopf-zeile,
+.dai-kopf-ort {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--dai-ink);
+  opacity: 0.72;
+}
+
+.dai-kopf-ort {
+  opacity: 0.55;
+}
+
+/* DAS LOGO RECHTS IM KOPF (Wunsch Veranstalter, 15.09.).
+
+   ALS MASKE, NICHT ALS BILD: Die Quelle ist das Mono-SVG aus dem
+   Brand-Kit — weisse Pfade auf transparentem Grund. Als `mask` gelegt
+   und mit `background-color` gefuellt, kommt die FORM aus der Datei und
+   die FARBE aus unserem Token. Damit braucht es keine zweite,
+   eingefaerbte Logodatei, und aendert sich der Ton, aendert sich eine
+   Zeile CSS statt eines Assets.
+
+   LILAC, AUF ANSAGE (Veranstalter, 15.09.). Gemessen auf dem Grund des
+   Kopf-Blocks (#ece8f6 — Milchglas ueber dem hellen Verlaufsanfang):
+   Lilac kommt auf 1.85:1, Orchid auf 4.75:1. Fuer grafische Elemente
+   gilt 3:1 als Norm; das Logo liegt damit deutlich darunter und wirkt
+   wie ein Wasserzeichen. Das ist eine bewusste Entscheidung fuer den
+   leisen Auftritt, keine uebersehene Zahl — wer sie zurueckdreht,
+   aendert genau diese eine Zeile. */
+.dai-kopf-logo {
+  flex: 0 0 auto;
+  /* Schiebt das Logo an den rechten Rand, egal wie lang der Name ist. */
+  margin-left: auto;
+  display: block;
+  width: 66px;
+  height: 38px;
+  background-color: var(--dai-lilac);
+  -webkit-mask: url('logo-mono.svg') center / contain no-repeat;
+  mask: url('logo-mono.svg') center / contain no-repeat;
+}
+
+/* Ohne Masken-Unterstuetzung waere hier nur ein lila Kasten zu sehen —
+   dann lieber nichts. */
+@supports not ((-webkit-mask: url('logo-mono.svg')) or (mask: url('logo-mono.svg'))) {
+  .dai-kopf-logo {
+    display: none;
+  }
+}
+
+/* Steht unser Kopf, ist pretix' eigene Titelzeile doppelt — sie zeigt
+   denselben Namen und dasselbe Datum. Gegriffen ueber `:has`, damit auf
+   Seiten OHNE unseren Kopf (Veranstalter-Uebersicht) der Titel bleibt. */
+body:has(.dai-kopf) .page-header {
+  display: none;
+}
+
+/* Die Sprachwahl: kleine ruhige Zeile, keine Mono-Versalien mehr.
+
+   SIE STAND 25px ZU WEIT RECHTS (Fund Veranstalter, 25.09.): Der
+   Inhaltsbereich `.main-box` hat ab Tablet-Breite 25px Innenpolster,
+   die Zeile darueber keins — dadurch ragte „English Deutsch" ueber die
+   rechte Kante aller Bloecke hinaus. Am Handy fiel es nicht auf, weil
+   dort beide bei 15px liegen. Gemessen bei 1440, 1100, 820 und 390px;
+   ausgeglichen wird deshalb erst ab der Grenze, an der pretix
+   umschaltet. */
+.page-header-links,
+.page-header-links-outside {
+  background: transparent;
+  font-size: 13px;
+}
+
+@media (min-width: 768px) {
+  .container.page-header-links-outside,
+  .page-header-links-outside {
+    padding-inline: 25px;
+  }
+}
+
+.page-header-links a {
+  color: var(--dai-ink);
+  opacity: 0.6;
+  text-decoration: none;
+}
+
+.page-header-links a.active,
+.page-header-links a:hover {
+  opacity: 1;
+}
+
+/* NUR DEUTSCH UND ENGLISCH (Wunsch Veranstalter, 15.09.). Im Menue stand
+   "Deutsch" zweimal: pretix fuehrt `de` und `de-informal` (die Du-Form)
+   als getrennte Sprachen, beide heissen gleich. Gegriffen wird das
+   `lang`-Attribut, nicht die Position — bei einer Umsortierung bleibt
+   es richtig.
+
+   DAS IST EIN VORHANG, KEINE LOESUNG: Die Du-Fassung ist weiterhin
+   ueber `?locale=de-informal` erreichbar und fuer Suchmaschinen
+   sichtbar. Sauber waere, sie im Backend abzuwaehlen (Einstellungen →
+   Allgemein → Sprachen) — zwei Klicks, aber eine Konfigurationsaenderung. */
+.locales li:has(a[lang='de-informal']),
+.page-header-links li:has(a[lang='de-informal']) {
+  display: none;
+}
+
+/* Ohne `:has` faellt wenigstens der Link weg. */
+@supports not selector(:has(*)) {
+  .locales a[lang='de-informal'],
+  .page-header-links a[lang='de-informal'] {
+    display: none;
+  }
+}
+
+/* ============================================================
+   TYPOGRAFIE
+   ============================================================ */
+/* SEITENTITEL in Anton ("Bestellung fortsetzen", "Vielen Dank!").
+   pretix gibt Ueberschriften zusaetzlich eine Klasse (`h3.h3`), die
+   unsere Element-Regel schlagen wuerde — deshalb beide Wege. */
+h1,
+h2,
+.h1,
+.h2 {
+  font-family: var(--dai-anton);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  line-height: 1.06;
+  color: var(--dai-ink);
+}
+
+h1,
+.h1 {
+  font-size: 34px;
+}
+
+h2,
+.h2 {
+  font-size: 26px;
+}
+
+/* BLOCKTITEL in der Grotesk, wie die Gruppen-Ueberschriften im Widget
+   ("Festivalpass", "Tagestickets"). Anton waere hier die zweite laute
+   Ebene ueber den Anton-Ticketnamen. */
+h3,
+h4,
+h5,
+.h3,
+.h4,
+.h5,
+.panel-title {
+  font-family: var(--dai-sans);
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  color: var(--dai-ink);
+}
+
+h3,
+.h3 {
+  font-size: 20px;
+}
+
+h4,
+.h4,
+.panel-title {
+  font-size: 18px;
+}
+
+hr {
+  border-color: var(--dai-linie);
+}
+
+.text-muted {
+  color: var(--dai-ink);
+  opacity: 0.6;
+}
+
+.lead {
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+/* Links tragen Ink und eine Unterstreichung; beim Hover faerbt sich die
+   LINIE neon, nicht der Text. Orchid stand hier bis Runde 6 — auf dem
+   Lilac-Grund liegt es zu nah am Untergrund. */
+a {
+  color: var(--dai-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--dai-dauer) var(--dai-kurve);
+}
+
+a:hover,
+a:focus {
+  color: var(--dai-ink);
+  text-decoration-color: var(--dai-neon);
+}
+
+a.no-underline,
+.btn,
+.list-group-item,
+.checkout-step,
+.locales a {
+  text-decoration: none;
+}
+
+a:focus-visible,
+.btn:focus-visible,
+button:focus-visible,
+.form-control:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--dai-ink);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* ============================================================
+   DIE BLOECKE — Milchglas statt Paper-Karten
+   ============================================================ */
+.panel,
+.well,
+.modal-card,
+.list-group-item,
+.alert,
+.form-control,
+.btn,
+.input-item-count,
+.label,
+.textbubble-success,
+.textbubble-info,
+.textbubble-warning,
+.textbubble-danger {
+  border-radius: 0;
+}
+
+.panel,
+.well,
+.modal-card {
+  background: var(--dai-scheibe);
+  border: 0;
+  box-shadow: none;
+  margin-bottom: 18px;
+}
+
+/* ALLSEITIG GEPOLSTERT, auch unten. Vorher stand hier
+   `padding: 18px 18px 0` — bei offenen Bloecken brachte der Inhalt den
+   unteren Abstand mit, aber die AUSKLAPPER von pretix sind
+   `<details>`: Ist einer zu, besteht der ganze Block nur aus seinem
+   Kopf, und "Rechnungsinformationen (optional)" klebte an der
+   Unterkante, als waere der Kasten abgeschnitten (Fund Veranstalter,
+   15.09.). */
+.panel-default > .panel-heading,
+.panel-primary > .panel-heading,
+.panel > .panel-heading,
+details.panel > summary.panel-heading {
+  background: transparent;
+  border: 0;
+  padding: 18px;
+  color: var(--dai-ink);
+}
+
+.panel-body {
+  padding: 16px 18px 18px;
+}
+
+/* Der Ausklapper braucht sichtbar einen Griff. */
+details.panel > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+details.panel > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* `.panel-primary` traegt bei pretix einen farbigen Kopfbalken mit
+   WEISSER Schrift. Die Flaeche ist schon transparent (Regel oben), die
+   Schrift blieb aber weiss — "Tickets hinzufuegen oder entfernen" stand
+   auf der Pruefen-Seite unlesbar auf dem Milchglas (gemessen: #fff auf
+   45%-Weiss). */
+.panel-primary > .panel-heading,
+.panel-primary > .panel-heading a,
+.panel-primary > .panel-heading .panel-title,
+.panel-primary > .panel-heading .fa {
+  color: var(--dai-ink);
+}
+
+/* Die kleinen Aktions-Links in den Kopfzeilen ("Bearbeiten"). pretix
+   setzt sie auf 11.9px — zu klein zum Treffen und zum Lesen. */
+.panel-heading a,
+.panel-heading-flex a {
+  font-size: 13px;
+}
+
+/* Eine Haarlinie zwischen Kopf und Inhalt gibt es nur, wenn der Kopf
+   auch etwas ankuendigt — bei leeren Koepfen waere sie ein Strich ins
+   Nichts. */
+/* Die Linie zwischen Kopf und Inhalt sitzt jetzt direkt am Inhalt —
+   der Kopf bringt seinen Abstand selbst mit. */
+.panel-heading + .panel-body,
+.panel-heading + .list-group,
+details.panel > summary + .panel-body,
+details.panel > summary + div {
+  border-top: 1px solid var(--dai-linie);
+  margin-top: 0;
+}
+
+.panel-group .panel + .panel {
+  margin-top: 12px;
+}
+
+.list-group {
+  margin: 0;
+}
+
+.list-group-item {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--dai-linie);
+  padding: 14px 18px;
+}
+
+.list-group-item:first-child {
+  border-top: 0;
+}
+
+/* ============================================================
+   DIE PRODUKTLISTE (Shop-Startseite)
+   Das Gegenstueck zum Widget — hier muss die Verwandtschaft am
+   deutlichsten sein, weil beide dieselben Tickets zeigen.
+   ============================================================ */
+.item-category {
+  margin: 0 0 18px;
+  padding: 20px 18px 10px;
+  background: var(--dai-scheibe);
+}
+
+/* Die Gruppen-Ueberschrift: Grotesk, gross, ohne Balken, ohne Zaehler.
+   `h3.h3` schlaegt mit Klasse gegen Klasse die pretix-Regel. */
+.item-category h3.h3,
+.item-category > h3 {
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  clip-path: none;
+  font-family: var(--dai-sans);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--dai-ink);
+}
+
+/* Der Mono-Zaehler der Runden 3–6 ist weg. */
+.item-category h3.h3::before {
+  content: none;
+}
+
+.item-category > [id^='category-info'],
+.item-category > [id^='category-info'] p,
+.item-category > p {
+  max-width: 34rem;
+  margin: 0 0 12px;
+  color: var(--dai-ink);
+  opacity: 0.72;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* --- Die Ticketzeile ---------------------------------------------------
+   pretix legt sie als Bootstrap-Grid an (`.row` + `.col-*` mit float und
+   Prozentbreiten). Wir machen daraus ein echtes Raster wie im Widget:
+   Name oben, Stueckpreis klein darunter, die Mengenwahl rechts. Die
+   Bootstrap-Breiten muessen dafuer zurueckgesetzt werden — im Raster
+   wird `float` ignoriert, `width` aber nicht. */
+.product-row {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'info info'
+    'preis menge';
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0 -12px;
+  padding: 14px 12px;
+  border: 0;
+  transition: color var(--dai-dauer) var(--dai-kurve);
+}
+
+/* PRETIX ZEICHNET SEINE TRENNLINIEN ALS PSEUDO-ELEMENTE, nicht als
+   Raender: `.product-row::before` ist ein absolut gesetzter 1px-Strich
+   in #ddd. `border: 0` an der Zeile half deshalb nichts — die Striche
+   standen als blasse Doppellinie ueber und unter jeder Zeile. */
+/* ZWEI KLASSEN IM SELEKTOR, sonst gewinnt Bootstraps `.row::after`
+   (gleiche Spezifitaet, und pretix' Stylesheet steht an manchen Stellen
+   nach unserem). Der Rand muss zusaetzlich weg: Er blieb als helle
+   Linie unter der letzten Zeile jeder Gruppe stehen. `display` und
+   `clear` lassen wir in Ruhe — das ::after ist auch Bootstraps
+   Clearfix. */
+.item-category .product-row::before,
+.item-category .product-row::after {
+  content: none;
+  border: 0;
+}
+
+.product-row + .product-row {
+  border-top: 1px solid var(--dai-linie);
+}
+
+.product-row > [class*='col-'] {
+  width: auto;
+  max-width: none;
+  padding: 0;
+  float: none;
+}
+
+.product-row > [class*='col-']:first-child {
+  grid-area: info;
+  min-width: 0;
+}
+
+.product-row .price {
+  grid-area: preis;
+  font-family: var(--dai-sans);
+  font-size: 13.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-align: left;
+  opacity: 0.72;
+  color: var(--dai-ink);
+}
+
+.product-row .price p {
+  margin: 0;
+}
+
+.product-row .availability-box {
+  grid-area: menge;
+  justify-self: end;
+  font-family: var(--dai-sans);
+  font-size: 13.5px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--dai-ink);
+  opacity: 1;
+}
+
+/* --- Der Ticketname mit Marker ---------------------------------------
+   Derselbe Zug wie im Widget: eine Flaeche faehrt von unten hinter den
+   Namen. `inline-block`, damit der Marker so breit wird wie das Wort und
+   nicht wie die Spalte; der Abstand steckt als padding + negative
+   margin IM Namen, damit Kasten und Marker deckungsgleich sind. */
+.product-description > .h4,
+.product-description > h4 {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  margin: -5px -14px -6px;
+  padding: 5px 14px 6px;
+  font-family: var(--dai-anton);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.06;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--dai-ink);
+  transition: color var(--dai-dauer) var(--dai-kurve);
+}
+
+.product-description > .h4::before,
+.product-description > h4::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--dai-neon);
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+  transition: transform var(--dai-dauer) var(--dai-kurve);
+}
+
+@media (hover: hover) {
+  .product-row:hover .product-description > .h4::before,
+  .product-row:hover .product-description > h4::before {
+    transform: scaleY(1);
+  }
+}
+
+/* Der Erklaertext unter dem Namen. */
+.product-row .product-description .product-description,
+.product-row .product-description p {
+  margin: 5px 0 0;
+  font-family: var(--dai-sans);
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-transform: none;
+  letter-spacing: 0;
+  color: inherit;
+  opacity: 0.72;
+}
+
+/* --- Die Farben je Gruppe --------------------------------------------
+   Gegriffen wird die echte Kategorie-ID aus `aria-labelledby`, nicht die
+   Position: 1 Festivalpass, 2 Tagestickets, 3 Nights. Wird in pretix
+   umsortiert, bleiben die Farben damit bei ihrer Gruppe.
+
+   2 — TAGESTICKETS: Neon steigt auf, der Text bleibt Ink. Paper auf Neon
+   waeren 2.57:1 und unlesbar, Ink traegt mit 6.42. */
+
+/* 3 — NIGHTS: derselbe Zug in Schwarz, die Schrift kippt auf Paper
+   (16.5:1). */
+.item-category[aria-labelledby='category-3'] .product-description > .h4::before {
+  background: var(--dai-ink);
+}
+
+@media (hover: hover) {
+  .item-category[aria-labelledby='category-3'] .product-row:hover .product-description > .h4 {
+    color: var(--dai-paper);
+  }
+}
+
+/* 1 — DER PASS traegt beide Welten: "D.AI" bekommt einen Neon-Marker,
+   "NIGHT" einen schwarzen. pretix liefert den Namen als EINEN Text
+   ("D.AI & Night — Pass"); dai.js zerlegt ihn in Teile, wie das Widget
+   es auf der Website tut. Laeuft das Skript nicht, bleibt eine schlichte
+   Zeile mit einem Marker stehen — kein kaputtes Layout. */
+.item-category[aria-labelledby='category-1'] .product-description > .h4::before {
+  display: none;
+}
+
+.item-category[aria-labelledby='category-1'] .product-description > .h4:has(.t-dai) {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  grid-template-areas: 'dai night';
+  align-items: baseline;
+  column-gap: 30px;
+}
+
+.t-dai,
+.t-night {
+  position: relative;
+  isolation: isolate;
+  transition: color var(--dai-dauer) var(--dai-kurve);
+}
+
+.t-dai {
+  grid-area: dai;
+}
+
+.t-night {
+  grid-area: night;
+  justify-self: start;
+}
+
+.t-dai::before,
+.t-night::before {
+  content: '';
+  /* Gleiche Masse fuer beide: oben 6px, unten 2px. */
+  inset: -6px -14px -2px;
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+  transition: transform var(--dai-dauer) var(--dai-kurve);
+}
+
+.t-dai::before {
+  background: var(--dai-neon);
+}
+
+.t-night::before {
+  background: var(--dai-ink);
+}
+
+@media (hover: hover) {
+  .product-row:hover .t-dai::before,
+  .product-row:hover .t-night::before {
+    transform: scaleY(1);
+  }
+
+  .product-row:hover .t-night {
+    color: var(--dai-paper);
+  }
+}
+
+/* Das "&" und das Wort "Pass" bleiben im Text — nur unsichtbar. Der
+   Produktname muss im Warenkorb und fuer Screenreader vollstaendig
+   bleiben; sichtbar sind nur die zwei Woerter, die den Titel tragen. */
+.t-amp,
+.t-pass {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* --- Die Mengenwahl --------------------------------------------------- */
+.input-item-count-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.input-item-count-group .btn,
+.btn.input-item-count-dec,
+.btn.input-item-count-inc {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: var(--dai-fuellung);
+  color: var(--dai-ink);
+  font-family: var(--dai-sans);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  clip-path: none;
+  transition:
+    background-color var(--dai-dauer) var(--dai-kurve),
+    color var(--dai-dauer) var(--dai-kurve);
+}
+
+.input-item-count-group .btn:hover,
+.input-item-count-group .btn:focus {
+  background: var(--dai-ink);
+  color: var(--dai-paper);
+}
+
+.input-item-count-group .input-item-count,
+.input-item-count {
+  width: 2.6rem;
+  min-width: 2.6rem;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-family: var(--dai-sans);
+  font-size: 19px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--dai-ink);
+  /* GEGEN `.form-control`: pretix gibt dem Feld beide Klassen. Die
+     Formular-Regel weiter unten hat dieselbe Spezifitaet und stand
+     spaeter — sie malte Paper und ein Innenpolster hinter die Zahl, die
+     dadurch verrutschte. Zwei Klassen im Selektor entscheiden das. */
+  min-height: 0;
+}
+
+/* Keine doppelten Versteller: Browser zeichnen im Zahlenfeld eigene
+   Auf/Ab-Pfeile. Neben den grossen + und − sind sie doppelt und auf dem
+   Handy zu klein zum Treffen. */
+.input-item-count::-webkit-outer-spin-button,
+.input-item-count::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+}
+
+.input-item-count[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.input-item-count::placeholder {
+  color: currentColor;
+  opacity: 0.4;
+}
+
+/* ============================================================
+   DER WARENKORB
+   Die Zeilen tragen dieselben Namen wie im Widget, also auch dieselbe
+   Schrift — nur kleiner und ohne Marker: Hier wird nicht mehr
+   angeboten, hier wird nachgesehen.
+   ============================================================ */
+.cart {
+  background: var(--dai-scheibe);
+}
+
+.cart .panel-heading,
+.cart > .panel-heading {
+  display: flex;
+  align-items: center;
+  padding: 16px 18px;
+}
+
+.cart .panel-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  font-family: var(--dai-sans);
+  font-weight: 700;
+  font-size: 18px;
+  text-transform: none;
+  letter-spacing: -0.01em;
+}
+
+/* Die Restzeit ist eine Zahl, kein Titel. */
+#cart-deadline-short,
+#cart-deadline {
+  font-family: var(--dai-sans);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--dai-ink);
+  opacity: 0.6;
+}
+
+/* DIE ZEILE ZIEHT SICH AUF DIE VOLLE BLOCKBREITE. Sie liegt in einem
+   Container mit 24px Polster (gemessen: Block 80–1200, Zeile
+   104–1176), und ihre Trennlinie lief deshalb als eingerueckter
+   Streifen mitten im Block — sichtbar als Strich, der links und rechts
+   vor der Kante endet (Fund Veranstalter, 24.09.). Negativer Rand plus
+   gleiches Polster: Die Linie geht durch, der Text bleibt, wo er war. */
+.cart-row {
+  padding: 14px 18px;
+  margin-inline: -18px;
+  border-top: 1px solid var(--dai-linie);
+  margin-block: 0;
+}
+
+/* PRETIX NIMMT DER ERSTEN ZEILE DAS OBERE POLSTER
+   (`.cart .firstchild-in-panel .cart-row:first-child { padding-top: 0 }`,
+   Spezifitaet 0,3,0). In pretix' eigenem Entwurf schliesst der Kopf
+   direkt an; bei uns steht eine Trennlinie dazwischen, und der
+   Ticketname klebte daran. Dieselbe Spezifitaet holt die Luft zurueck —
+   etwas mehr als bei den uebrigen Zeilen, weil hier der Block beginnt. */
+.cart .firstchild-in-panel .cart-row:first-child {
+  padding-top: 22px;
+}
+
+.cart-row .product,
+.cart-row .product strong {
+  font-family: var(--dai-anton);
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 1.1;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--dai-ink);
+}
+
+/* Die Einrueckung der Zellen kommt aus pretix' Tabellen-Raster; in
+   unseren Bloecken sass der Name dadurch 42px vom Rand. */
+.cart-row > [role='cell']:first-child {
+  padding-left: 0;
+}
+
+.cart-row .count,
+.cart-row .singleprice {
+  font-family: var(--dai-sans);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--dai-ink);
+}
+
+.cart-row .singleprice {
+  opacity: 0.72;
+}
+
+/* DREI PREISFELDER, DREI ROLLEN — und pretix gibt allen `.price`:
+   `.singleprice` ist der Stueckpreis (klein, gedaempft), `.totalprice`
+   in der Produktzeile die Zeilensumme, `.totalprice` in der Gesamtzeile
+   der Endbetrag. Ein gemeinsames `.cart .totalprice { 26px }` machte
+   jede Zeilensumme so gross wie die Endsumme — und die Endsumme fiel
+   dadurch nicht mehr auf. */
+.cart-row .totalprice {
+  font-family: var(--dai-sans);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--dai-ink);
+}
+
+/* Die Gesamtzeile ist der Summen-Block des Widgets: Label klein, Betrag
+   gross. */
+.cart-rowgroup-total .cart-row,
+.cart-row.total {
+  border-top: 1px solid var(--dai-linie);
+}
+
+/* AUCH DAS `strong` MUSS GENANNT WERDEN: pretix setzt den Text der
+   Gesamtzeile in ein `<strong>`, und das traegt die Anton-Regel der
+   Produktzeilen DIREKT. Eine Regel am Container `.product` wird nur
+   vererbt — und Vererbung verliert immer gegen eine direkte Zuweisung.
+   Deshalb stand "GESAMT" in Anton, obwohl die Container-Regel stimmte. */
+.cart-row.total .product,
+.cart-row.total .product strong,
+.cart-rowgroup-total .product,
+.cart-rowgroup-total .product strong,
+.cart-rowgroup-total strong {
+  font-family: var(--dai-sans);
+  font-weight: 700;
+  font-size: 18px;
+  text-transform: none;
+  letter-spacing: -0.01em;
+}
+
+.cart-row.total .totalprice,
+.cart-rowgroup-total .total .totalprice {
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.cart .subtotal {
+  opacity: 0.72;
+}
+
+/* ============================================================
+   PREISE: DER GESAMTBETRAG DOMINIERT, GEBUEHREN STEHEN RUHIG
+   DARUNTER (24.09.2026, Auftrag Veranstalter)
+
+   Das Preismodell lautet Grundpreis + 3,5 % Servicegebuehr. Beworben
+   und gross gezeigt wird IMMER der Gesamtpreis, die Aufschluesselung
+   steht klein darunter — nie umgekehrt. Die Website macht es auf der
+   Ticketkarte genauso.
+
+   DAS THEME RECHNET DABEI NICHTS. pretix ist die einzige Quelle fuer
+   das, was der Kunde zahlt; hier wird ausschliesslich gestaltet. Keine
+   Arithmetik im Stylesheet, keine Betraege in den Templates.
+
+   WAS PRETIX HEUTE RENDERT (im Quelltext nachgesehen):
+   - Die Gesamtzeile `.cart-row.total` mit dem Betrag in `<strong>`.
+   - DARIN, in derselben Zelle, einen Hinweis als
+     `<small class="text-muted">incl. X taxes</small>`. Genau das ist
+     die Stelle, die ohne eigene Regel kaputtgeht: `<small>` ist
+     relativ zur Elternschrift, und die steht hier auf 30px — der
+     Hinweis waere fast so gross wie der Betrag selbst.
+   - Gebuehren als eigene Zeilen aus `cart.fees`. Sie tragen KEINE
+     eigene Klasse, nur `.cart-row` mit einer `.col-md-4`-Zelle statt
+     der `.product`-Zelle der Produktzeilen. Darueber sind sie
+     greifbar.
+   - Zwischensummen `.cart-row.subtotal` nur, wenn der Shop
+     Nettopreise anzeigt.
+
+   Im lokalen Shop gibt es derzeit weder Gebuehren- noch
+   Zwischensummenzeilen. Die Regeln stehen trotzdem hier: Sobald die
+   Servicegebuehr in pretix als Gebuehr eingerichtet wird, sitzt sie
+   sofort richtig, statt als zweite grosse Zahl neben dem Gesamtpreis
+   aufzutauchen.
+   ============================================================ */
+
+/* Die Nebenzeile IN der Betragszelle — in JEDER Zeile, nicht nur in
+   der Gesamtzeile. pretix haengt „inkl. 7% MwSt." auch an die
+   Produktzeilen; dort erbte sie deren 20px und stand so laut wie der
+   Betrag selbst (Fund 25.09.). */
+.cart-row .totalprice small,
+.cart-row .totalprice .text-muted,
+.cart-row.total .totalprice small,
+.cart-row.total .totalprice .text-muted,
+.cart-rowgroup-total .total .totalprice small {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--dai-sans);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--dai-ink);
+  opacity: 0.62;
+}
+
+/* Gebuehrenzeilen: dieselbe ruhige Stimme wie die Zwischensummen —
+   eine Angabe, kein Angebot. Der Betrag bleibt lesbar, tritt aber
+   deutlich hinter den Gesamtbetrag zurueck. */
+.cart-row:has(> [class*='col-md-4']) {
+  font-size: 14px;
+}
+
+.cart-row:has(> [class*='col-md-4']) strong {
+  font-family: var(--dai-sans);
+  font-weight: 700;
+  font-size: 14px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.cart-row:has(> [class*='col-md-4']) .price,
+.cart-row:has(> [class*='col-md-4']) .price strong {
+  font-family: var(--dai-sans);
+  font-size: 14px;
+  font-weight: 400;
+  opacity: 0.78;
+}
+
+/* Zwischensummen ebenso — sie sind Rechenschritte, nicht das Ergebnis. */
+.cart-row.subtotal .product strong,
+.cart-row.subtotal .totalprice {
+  font-family: var(--dai-sans);
+  font-size: 14px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* DIE ZUSTIMMUNG UEBER DEM BESTELL-KNOPF (dai.js).
+
+   Sie ist keine Fussnote: Wer hier klickt, schliesst einen Vertrag.
+   Deshalb steht der Satz in normaler Lesegroesse und nicht gedaempft —
+   nur die Marken-Kante links zeigt, dass es ein Hinweis ist. */
+.dai-zustimmung {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-left: 4px solid var(--dai-ink);
+  background: var(--dai-scheibe);
+  font-family: var(--dai-sans);
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--dai-ink);
+}
+
+.dai-zustimmung a {
+  color: var(--dai-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.dai-zustimmung a:hover {
+  text-decoration-color: var(--dai-neon);
+}
+
+/* Der statische Preishinweis (signals.py, html_footer). Er steht als
+   Fussnote unter dem Inhalt — nah genug an den Preisen, um dazu
+   gelesen zu werden, leise genug, um nichts zu ueberdecken. */
+.dai-preishinweis {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 18px 0 0;
+  font-family: var(--dai-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--dai-ink);
+  opacity: 0.6;
+  text-align: center;
+}
+
+/* DIE KOPIE AM WARENKORB steht linksbuendig bei den Betraegen, nicht
+   zentriert wie die Fussnote — und MUSS nach der Basisregel stehen,
+   sonst gewinnt deren `text-align: center` bei gleicher Spezifitaet. */
+/* DEUTLICHER ALS DIE FUSSNOTE: Am Warenkorb ist das keine Randnotiz,
+   sondern die Angabe, was im Preis steckt — dreimal wurde danach
+   gefragt, weil sie zu leise war (24.09.). Gleiche Groesse wie der
+   Fliesstext daneben, nur gedaempfte Farbe. */
+.dai-preishinweis-verborgen {
+  display: none;
+}
+
+.dai-preishinweis-korb {
+  max-width: none;
+  margin: 0;
+  padding: 13px 18px 15px;
+  /* Volle Blockbreite wie die Zeilen daneben — sonst endet die Linie
+     eingerueckt und der Text steht 24px weiter innen als die Betraege
+     darueber. */
+  margin-inline: -18px;
+  border-top: 1px solid var(--dai-linie);
+  font-size: 14px;
+  opacity: 1;
+  color: color-mix(in oklab, var(--dai-ink) 78%, transparent);
+  text-align: left;
+}
+
+@media (min-width: 768px) {
+  .dai-preishinweis-korb {
+    padding: 14px 24px 16px;
+    margin-inline: -24px;
+  }
+}
+
+/* DER WARENKORB WIRD NIE GEKAPPT.
+
+   pretix zeigt ihn als "sneak peek": `.sneak-peek-content` bekommt
+   `height: 8em; overflow: hidden` und darunter liegt ein Knopf
+   "Warenkorb anzeigen". Gemessen am 11.09.: Der Kasten war 120px hoch,
+   die Gesamt-Zeile ragte unten heraus und wurde abgeschnitten — und der
+   Knopf war zugleich ausgeblendet, weil der Container schon
+   `details-open` trug. Der Kaeufer sah also einen halben Betrag ohne
+   Weg, den Rest zu sehen.
+
+   Statt das Zusammenspiel nachzubauen, faellt es weg: Unser Warenkorb
+   hat hoechstens sechs Zeilen (drei Tagestickets, zwei Nights, ein
+   Pass). Ein Aufklapp-Mechanismus dafuer ist Verpackung ohne Nutzen —
+   und wer bezahlt, soll sehen, was er kauft. */
+.cart .sneak-peek-content,
+.sneak-peek-content {
+  height: auto;
+  overflow: visible;
+}
+
+.sneak-peek-trigger,
+.sneak-peek-container::after,
+.sneak-peek-container .sneak-peek-fade {
+  display: none;
+}
+
+/* ============================================================
+   DIE SCHRITT-ANZEIGE
+   Vier Punkte auf einer Linie. Erledigt und aktuell tragen Ink — die
+   Farbe, die im Widget das Kalenderblatt und die Night-Marker traegt;
+   was noch kommt, ist eine Haarlinie. Orchid ist hier weg: Es war die
+   letzte Stelle, an der der Shop eine Farbe hatte, die das Widget nicht
+   mehr kennt.
+   ============================================================ */
+.checkout-flow {
+  margin: 18px 0 22px;
+}
+
+/* `.checkout-flow` STEHT ALS ZUSAETZLICHE KLASSE VOR JEDEM SELEKTOR:
+   pretix faerbt die Schritte mit der Primaerfarbe des Events, und seine
+   Regeln haben drei Klassen. Ohne dieses Praefix blieb der aktuelle
+   Schritt violett — die letzte Farbe im Shop, die das Widget nicht mehr
+   kennt. */
+.checkout-flow .checkout-step-icon {
+  background: transparent;
+  border: 1px solid var(--dai-ink);
+  color: var(--dai-ink);
+  border-radius: 50%;
+  opacity: 0.35;
+  transition:
+    background-color var(--dai-dauer) var(--dai-kurve),
+    opacity var(--dai-dauer) var(--dai-kurve);
+}
+
+.checkout-flow .checkout-step-icon .fa {
+  color: inherit;
+}
+
+.checkout-flow .checkout-step-label {
+  font-family: var(--dai-sans);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--dai-ink);
+  opacity: 0.55;
+}
+
+/* Erledigte Schritte: gefuellt, aber ruhig. */
+.checkout-flow .checkout-step.step-done .checkout-step-icon,
+.checkout-flow .step-done .checkout-step-icon {
+  background: var(--dai-ink);
+  border-color: var(--dai-ink);
+  color: var(--dai-paper);
+  opacity: 1;
+}
+
+/* Der aktuelle Schritt ist der einzige mit der Marken-Signalfarbe —
+   genau ein Neon-Punkt pro Seite, wie der Marker im Widget. */
+.checkout-flow .checkout-step.step-current .checkout-step-icon,
+.checkout-flow .step-current .checkout-step-icon,
+.checkout-flow .checkout-step.active .checkout-step-icon {
+  background: var(--dai-neon);
+  border-color: var(--dai-neon);
+  color: var(--dai-ink);
+  opacity: 1;
+}
+
+.checkout-flow .checkout-step.step-current .checkout-step-label,
+.checkout-flow .step-current .checkout-step-label,
+.checkout-flow .checkout-step.active .checkout-step-label {
+  font-weight: 700;
+  opacity: 1;
+}
+
+.checkout-flow .checkout-step.step-done .checkout-step-label,
+.checkout-flow .step-done .checkout-step-label {
+  opacity: 0.8;
+}
+
+/* ============================================================
+   FORMULARE
+   ============================================================ */
+.control-label,
+.form-group > label,
+.checkbox label,
+.radio label {
+  font-family: var(--dai-sans);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--dai-ink);
+}
+
+.label-required,
+.form-group.required > label::after {
+  color: var(--dai-neon);
+}
+
+.form-control {
+  min-height: 44px;
+  padding: 10px 12px;
+  background: var(--dai-paper);
+  border: 1px solid var(--dai-linie);
+  color: var(--dai-ink);
+  box-shadow: none;
+  font-family: var(--dai-sans);
+  /* Unter 16px zoomt iOS beim Fokus in das Feld. */
+  font-size: 16px;
+}
+
+.form-control:focus {
+  border-color: var(--dai-ink);
+  box-shadow: none;
+}
+
+.help-block {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--dai-ink);
+  opacity: 0.65;
+}
+
+/* Radios und Haken in der Markenfarbe statt im Browser-Blau. Ein
+   Einzeiler, der jedes Auswahlfeld im Shop erfasst — auch die, die
+   pretix erst spaeter hinzufuegt. */
+:root,
+input,
+select,
+textarea {
+  accent-color: var(--dai-ink);
+}
+
+/* --- Die Zahlungsart-Auswahl -----------------------------------------
+   Jedes Verfahren ist ein eigener Block; das gewaehlte traegt eine
+   Neon-Kante links statt einer Fuellung.
+
+   ZWEI EIGENHEITEN VON PRETIX: Der Rahmen ist ein `fieldset`, das seine
+   Flaeche selbst auf transparent setzt (unsere `.panel`-Regel kam also
+   nicht durch), und die Kopfzeile ist ein `label.panel-heading` INNERHALB
+   eines `legend` — kein Kind des Panels. Deshalb blieb sie
+   Bootstrap-grau (gemessen: #e5e5e5), waehrend alles andere schon
+   Milchglas war. */
+.panel-group .accordion-panel,
+fieldset.accordion-panel {
+  background: var(--dai-scheibe);
+  border: 0;
+  margin-bottom: 12px;
+}
+
+/* Der Selektor muss dem von pretix genau folgen:
+   `.panel-default > legend > .panel-heading` (0,2,1) — mit weniger
+   Klassen blieb die Zeile grau. */
+.panel-default > legend > .panel-heading,
+.accordion-radio .panel-heading,
+label.panel-heading {
+  background: transparent;
+  border: 0;
+  margin: 0;
+  padding: 16px 18px;
+}
+
+.accordion-radio {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+/* Das gewaehlte Verfahren: die Kante als Zeichen, keine Fuellung. */
+.accordion-panel:has(input:checked) {
+  box-shadow: inset 4px 0 0 var(--dai-neon);
+}
+
+.accordion-label-text {
+  font-family: var(--dai-sans);
+  font-weight: 700;
+  font-size: 16px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* ============================================================
+   KNOEPFE
+   Ein Knopf ist Ink mit Paper-Schrift und kippt beim Hover in die
+   Gegenfarbe — wie der Kauf-Knopf im Widget. Neon bleibt den Markern
+   und dem aktuellen Schritt vorbehalten.
+   ============================================================ */
+.btn {
+  font-family: var(--dai-sans);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  border: 0;
+  box-shadow: none;
+  transition:
+    background-color var(--dai-dauer) var(--dai-kurve),
+    color var(--dai-dauer) var(--dai-kurve);
+}
+
+.btn-primary,
+.btn-success {
+  padding: 15px 22px;
+  background: var(--dai-ink);
+  border: 0;
+  color: var(--dai-paper);
+  /* Die abgeschnittene Ecke — die Signatur der Marke, und die einzige
+     Stelle im Shop, an der sie noch vorkommt. */
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    0 100%
+  );
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:active,
+.btn-success:hover,
+.btn-success:focus,
+.btn-success:active {
+  background: var(--dai-paper);
+  color: var(--dai-ink);
+}
+
+/* Der zweite Weg (zurueck, abbrechen, Warenkorb leeren): DIESELBE
+   SPRACHE WIE DIE STEPPER-KNOEPFE — eine ruhige Ink-Flaeche ohne
+   Rahmen, die beim Hover in die Gegenfarbe kippt.
+
+   Vorher waren es Umrisse: transparent mit Haarlinie. Auf den
+   Milchglas-Bloecken lasen sie sich als weisse Kaesten mit Rand und
+   wirkten wie aus einem anderen Entwurf (Wunsch Veranstalter, 25.09.). Die
+   Flaeche ist dieselbe wie bei + und − im Widget; damit hat der ganze
+   Shop zwei Knopfarten statt drei: gefuellt fuer den Hauptweg, ruhig
+   gefuellt fuer alles andere. */
+.btn-default {
+  padding: 13px 18px;
+  background: var(--dai-fuellung);
+  border: 0;
+  color: var(--dai-ink);
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.btn-default:hover,
+.btn-default:focus,
+.btn-default:active {
+  background: var(--dai-ink);
+  color: var(--dai-paper);
+}
+
+/* Stornieren ist keine eingeladene Handlung: kein Rot (die Palette hat
+   keins), aber auch keine Fuellung — eine Linie, die der Kaeufer
+   bewusst treffen muss. */
+/* Stornieren ist keine eingeladene Handlung — dieselbe ruhige Flaeche,
+   aber gedaempft. Kein Rot: Die Palette hat keins, und die Warnung
+   steht im Text daneben. */
+.btn-danger {
+  padding: 13px 18px;
+  background: var(--dai-fuellung);
+  border: 0;
+  color: var(--dai-ink);
+  opacity: 0.75;
+}
+
+.btn-danger:hover,
+.btn-danger:focus {
+  background: var(--dai-ink);
+  color: var(--dai-paper);
+  opacity: 1;
+}
+
+.btn-link {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--dai-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.btn-xs,
+.btn-sm,
+.btn-mini {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+/* Das Knopf-Paar am Ende jedes Schritts: mobil untereinander, die
+   Haupt-Aktion oben im Blick; ab 768px nebeneinander. */
+.checkout-button-row {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.checkout-button-row > div {
+  width: auto;
+  padding: 0;
+  float: none;
+}
+
+.checkout-button-row .btn {
+  width: 100%;
+}
+
+/* ============================================================
+   MELDUNGEN
+   Milchglas mit einer Kante links. Neon fuer das, was den Kaeufer
+   betrifft (Testmodus, Warnungen), Ink fuer den Rest.
+   ============================================================ */
+.alert {
+  background: var(--dai-scheibe);
+  border: 0;
+  border-left: 4px solid var(--dai-ink);
+  color: var(--dai-ink);
+  padding: 16px 18px;
+  margin-bottom: 18px;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.alert p:last-child {
+  margin-bottom: 0;
+}
+
+.alert-warning,
+.alert-testmode,
+.alert-danger {
+  border-left-color: var(--dai-neon);
+}
+
+.alert-testmode {
+  font-family: var(--dai-sans);
+  letter-spacing: 0;
+}
+
+/* pretix setzt in die Meldungen ein Icon per ::before — es traegt die
+   Ampelfarben des Bootstrap-Themes. */
+.alert::before,
+.alert::after {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: var(--dai-ink) !important;
+  border: 0 !important;
+}
+
+.alert-warning::before,
+.alert-danger::before,
+.alert-testmode::before {
+  color: var(--dai-neon) !important;
+}
+
+/* ============================================================
+   DIE BESTELLSEITE
+   ============================================================ */
+/* DER GRUENE RIESENHAKEN WEICHT (Auftrag Veranstalter): Er war das Letzte im
+   Shop, das noch nach pretix aussah — pretix-Gruen, 130px, mitten auf
+   Paper. Der Haken bleibt als Zeichen, aber in Ink und in der Groesse
+   des Kalenderblatts; "Vielen Dank!" steht in Anton. */
+/* EIN RASTER, KEIN FLEX: pretix legt Icon, Titel und alle Absaetze als
+   GESCHWISTER in denselben Kasten. Mit `display: flex` wurde daraus
+   eine Reihe schmaler Spalten — der Dankestext brach nach drei Woertern
+   um. Das Raster setzt das Icon in die erste Spalte und alles andere
+   untereinander in die zweite. */
+.thank-you {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 18px;
+  row-gap: 6px;
+  align-items: start;
+  margin: 0 0 22px;
+  padding: 18px;
+  background: var(--dai-scheibe);
+}
+
+.thank-you .fa-check-circle {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.thank-you > :not(.fa-check-circle) {
+  grid-column: 2;
+}
+
+.thank-you .fa-check-circle {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin: 0;
+  background: var(--dai-ink);
+  color: var(--dai-paper);
+  font-size: 30px;
+  line-height: 1;
+}
+
+/* Das runde Icon von pretix wird ein Quadrat wie das Kalenderblatt. */
+.thank-you .fa-check-circle::before {
+  content: '\f00c'; /* fa-check, ohne den Kreis drumherum */
+}
+
+.thank-you h2,
+.thank-you .h1 {
+  margin: 0 0 4px;
+  font-family: var(--dai-anton);
+  font-size: 30px;
+  color: var(--dai-ink);
+}
+
+.thank-you .lead {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--dai-ink);
+}
+
+.thank-you p {
+  margin: 0;
+}
+
+/* pretix begrenzt den Kasten selbst auf 885px. Das ist als LESEBREITE
+   richtig, liess den Block aber schmaler enden als alle anderen — als
+   waere er abgeschnitten. Jetzt traegt die Flaeche die volle Spalte und
+   nur der TEXT bleibt auf Lesebreite. */
+.thank-you {
+  max-width: none;
+}
+
+.thank-you p,
+.thank-you .lead {
+  max-width: 46rem;
+}
+
+/* Bestellnummer und Zustand. */
+.order-details,
+dl.lead {
+  font-size: 15px;
+}
+
+.order-details dt {
+  font-weight: 700;
+}
+
+/* Die Zustands-Chips ("Zahlung ausstehend", "Bezahlt") und das
+   TESTMODUS-Schild: flache Felder in Neon oder Ink statt Bootstrap-Gelb
+   und -Gruen. */
+.label,
+.textbubble-success,
+.textbubble-info,
+.textbubble-warning,
+.textbubble-danger {
+  display: inline-block;
+  padding: 5px 10px;
+  background: var(--dai-ink);
+  color: var(--dai-paper);
+  font-family: var(--dai-sans);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.label-warning,
+.textbubble-warning,
+.textbubble-danger {
+  background: var(--dai-neon);
+  color: var(--dai-ink);
+}
+
+.label .fa,
+.textbubble-warning .fa,
+.textbubble-success .fa,
+.textbubble-info .fa,
+.textbubble-danger .fa {
+  color: inherit;
+}
+
+.text-success,
+.text-danger {
+  color: var(--dai-ink);
+}
+
+/* ============================================================
+   BEIWERK
+   ============================================================ */
+.fa {
+  color: inherit;
+}
+
+/* Die Termin-Zeile unter dem Kopf (Beginn, Ende, Kalender-Link). Ihr
+   Icon traegt bei pretix die Primaerfarbe des Events — hier Ink, damit
+   im ganzen Shop nur EINE Signalfarbe vorkommt. */
+.info-row {
+  margin: 0 0 18px;
+  font-size: 14px;
+}
+
+.info-row-icon,
+.info-row-icon .fa {
+  background: transparent;
+  border: 0;
+  color: var(--dai-ink);
+  opacity: 0.55;
+}
+
+/* Der pretix-Hinweis am Fuss: da, aber leise. */
+footer,
+.footer,
+body > .container > .text-center:last-child {
+  font-family: var(--dai-sans);
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--dai-ink);
+  opacity: 0.55;
+  text-align: center;
+}
+
+footer a {
+  color: inherit;
+}
+
+.modal-card {
+  background: var(--dai-paper);
+}
+
+.modal-card-title {
+  font-family: var(--dai-sans);
+  font-weight: 700;
+  font-size: 18px;
+  text-transform: none;
+}
+
+/* ============================================================
+   DER LADEBILDSCHIRM ZWISCHEN DEN SCHRITTEN
+
+   pretix zeigt beim Reservieren und beim Bezahlen einen Dialog mit
+   rotierendem Zahnrad, gruenem Fortschrittsbalken und weisser Karte —
+   die letzte Stelle im Kauf, die noch nach fremder Software aussah.
+
+   ES IST EIN `<dialog>` IM TOP-LAYER. Darueber malt kein z-index, aber
+   Farben und Formen lassen sich setzen wie ueberall sonst.
+   ============================================================ */
+/* DAS DIALOG-ELEMENT IST SELBST DIE KARTE — `<dialog id="loadingmodal"
+   class="modal-card">`. Ein Selektor `#loadingmodal .modal-card` sucht
+   sie als Kind und greift deshalb nie (Fund 25.09.). */
+dialog#loadingmodal,
+#loadingmodal.modal-card {
+  background: var(--dai-paper);
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  color: var(--dai-ink);
+  box-shadow: 0 24px 60px rgba(23, 18, 28, 0.28);
+}
+
+/* Der Schleier hinter dem Dialog in Ink statt Browser-Grau. */
+dialog#loadingmodal::backdrop {
+  background: color-mix(in oklab, var(--dai-ink) 72%, transparent);
+}
+
+dialog#loadingmodal:focus,
+dialog#loadingmodal:focus-visible {
+  outline: none;
+}
+
+#loadingmodal .modal-card-inner {
+  padding: 28px 30px 30px;
+}
+
+#loadingmodal .modal-card-title {
+  font-family: var(--dai-sans);
+  font-weight: 700;
+  font-size: 18px;
+  text-transform: none;
+  letter-spacing: -0.01em;
+}
+
+/* Das Zahnrad weicht einem Balken in der Markenfarbe — dieselbe
+   Sprache wie im Widget, und ruhiger als ein drehendes Rad. */
+#loadingmodal .modal-card-icon,
+#loadingmodal .big-rotating-icon {
+  display: none;
+}
+
+#loadingmodal .modal-card-content::before {
+  content: '';
+  display: block;
+  inline-size: min(14rem, 60vw);
+  block-size: 3px;
+  margin: 0 auto 18px;
+  /* Ein 40 % breites Neon-Stueck laeuft durch eine ruhige Spur.
+     `background-position` in Prozent misst bei kleinerem Bild den Weg
+     zwischen linkem und rechtem Anschlag — 0 % ist links, 100 % rechts,
+     der Balken laeuft also sichtbar durch statt aus dem Bild zu
+     wandern. */
+  background:
+    linear-gradient(90deg, var(--dai-neon), var(--dai-neon)) 0 0 / 40% 100%
+      no-repeat,
+    rgba(23, 18, 28, 0.12);
+  animation: dai-ladebalken 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes dai-ladebalken {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: 100% 0;
+  }
+}
+
+/* Der Fortschrittsbalken des Dialogs: pretix faerbt ihn gruen
+   (`progress-bar-success`) — hier Ink, wie alles, was Zustand zeigt. */
+#loadingmodal .progress {
+  background: rgba(23, 18, 28, 0.12);
+  border-radius: 0;
+  box-shadow: none;
+  block-size: 3px;
+}
+
+#loadingmodal .progress-bar,
+#loadingmodal .progress-bar-success {
+  background: var(--dai-ink);
+  box-shadow: none;
+}
+
+#loadingmodal .status,
+#loadingmodal .steps {
+  font-family: var(--dai-sans);
+  font-size: 14px;
+  color: var(--dai-ink);
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #loadingmodal .modal-card-content::before {
+    animation: none;
+    background: rgba(23, 18, 28, 0.25);
+  }
+}
+
+/* ============================================================
+   AB 768px
+   ============================================================ */
+@media (min-width: 768px) {
+  body {
+    font-size: 15px;
+  }
+
+  .dai-brandbar {
+    padding: 20px 0 12px;
+  }
+
+  .dai-brandbar-logo {
+    height: 52px;
+  }
+
+  .dai-kopf {
+    gap: 20px;
+    padding: 22px 24px;
+  }
+
+  .dai-kopf-name {
+    font-size: 19px;
+  }
+
+  .dai-kopf-logo {
+    width: 88px;
+    height: 50px;
+  }
+
+  h1,
+  .h1 {
+    font-size: 44px;
+  }
+
+  h2,
+  .h2 {
+    font-size: 30px;
+  }
+
+  .item-category {
+    padding: 26px 24px 14px;
+  }
+
+  .item-category h3.h3,
+  .item-category > h3 {
+    font-size: 24px;
+  }
+
+  .panel-default > .panel-heading,
+  .panel-primary > .panel-heading,
+  .panel > .panel-heading {
+    padding: 22px 24px 0;
+  }
+
+  .panel-body {
+    padding: 16px 24px 22px;
+  }
+
+  .cart .panel-heading,
+  .cart > .panel-heading {
+    padding: 20px 24px;
+  }
+
+  .cart-row {
+    padding: 16px 24px;
+    margin-inline: -24px;
+  }
+
+  .cart .firstchild-in-panel .cart-row:first-child {
+    padding-top: 26px;
+  }
+
+  .list-group-item {
+    padding: 16px 24px;
+  }
+
+  /* Auf dem Desktop steht der Name links, die Mengenwahl rechts
+     daneben — wie im Widget. */
+  .product-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'info menge'
+      'preis menge';
+    gap: 4px 22px;
+    margin: 0 -14px;
+    padding: 16px 14px;
+  }
+
+  .product-description > .h4,
+  .product-description > h4 {
+    font-size: 30px;
+  }
+
+  .thank-you {
+    gap: 22px;
+    padding: 22px 24px;
+  }
+
+  .thank-you .fa-check-circle {
+    width: 64px;
+    height: 64px;
+    font-size: 34px;
+  }
+
+  .thank-you h2,
+  .thank-you .h1 {
+    font-size: 34px;
+  }
+
+  .checkout-button-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .checkout-button-row .btn {
+    width: auto;
+  }
+
+  /* Wie oben: NUR die Endsumme wird gross. `.cart .totalprice` stand
+     hier noch aus der ersten Fassung und machte jede Zeilensumme
+     30px — die Endsumme fiel damit nicht mehr auf. */
+  .cart-row .totalprice {
+    font-size: 20px;
+  }
+
+  .cart-row.total .totalprice,
+  .cart-rowgroup-total .total .totalprice {
+    font-size: 30px;
+  }
+
+  /* Die Nebenzeile waechst NICHT mit — sonst stuende der Steuerhinweis
+     auf grossen Schirmen bei rund 24px. */
+  .cart-row .totalprice small,
+  .cart-row .totalprice .text-muted,
+  .cart-row.total .totalprice small,
+  .cart-row.total .totalprice .text-muted {
+    font-size: 13px;
+  }
+}

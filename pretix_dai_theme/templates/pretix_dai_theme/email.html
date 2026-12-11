@@ -1,0 +1,128 @@
+{% load eventurl i18n money oneline dai_mail %}{% dai_texte as t %}{% dai_ueberschrift subject as kopf %}{% dai_teile body as teile %}{% dai_karte order position as karte %}{% dai_links event as links %}<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>{{ subject }}</title>
+{% comment %}
+Mailtauglich: Tabellen, Inline-Styles, feste Hexwerte (Abgleich mit
+tokens.css: web/emails/README.md). Der Block unten gilt dem Text aus
+pretix und wird von pretix in die Elemente gerechnet. Schriften und
+Handy-Regeln: mail.py (KOPF_STIL).
+{% endcomment %}
+<style>
+.text p{margin:0 0 16px}
+.text a{color:#17121c;font-weight:600;word-break:break-word}
+.text h1,.text h2,.text h3{font-size:22px;line-height:29px;margin:8px 0 10px}
+.fuss a{color:#5f5769}
+.fuss p{margin:0}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#e1d9f7;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#e1d9f7" style="background:#e1d9f7;"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:640px;font-family:'Funnel Display','Helvetica Neue',Helvetica,Arial,sans-serif;color:#17121c;text-align:left;">
+
+  <tr><td class="pad" style="padding:30px 36px 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td><img src="{% dai_bild 'mail-logo.png' %}" width="92" alt="D.AI Festival" style="display:block;border:0;width:92px;height:auto;"></td>
+      <td align="right" style="font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:10px;line-height:17px;letter-spacing:.14em;text-transform:uppercase;color:#5f5769;">{% if event %}{{ event.get_date_range_display }}<br>{% endif %}Stuttgart</td>
+    </tr></table>
+  </td></tr>
+
+  {% if kopf.markiert %}
+  <tr><td class="pad gross" style="padding:54px 36px 0;font-size:72px;line-height:78px;font-weight:600;">{{ kopf.anfang }}<br><span style="background:#ff6a00;color:#17121c;padding:0 12px;">{{ kopf.markiert }}</span>.</td></tr>
+  {% else %}
+  <tr><td class="pad mittel" style="padding:50px 36px 0;font-size:42px;line-height:49px;font-weight:600;">{{ kopf.text }}</td></tr>
+  {% endif %}
+
+  <tr><td class="pad text" style="padding:38px 36px 0;font-size:18px;line-height:29px;">
+    {% if teile.anrede %}<div style="padding-bottom:10px;">{{ teile.anrede }}</div>{% endif %}
+    {{ teile.text }}
+  </td></tr>
+
+  <tr><td class="pad" style="padding:18px 36px 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      {% if karte %}
+      <tr><td class="karte" colspan="2" bgcolor="#b3a2f5" style="background:#b3a2f5;background-image:linear-gradient(170deg,#dcd3f5 0%,#b3a2f5 85%);padding:26px 28px 28px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td width="50" align="center" bgcolor="#17121c" style="background:#17121c;color:#f6f2ea;padding:7px 0 8px;">
+            <div style="font-size:9px;line-height:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">{{ event.date_from|date:"M"|slice:":3" }}</div>
+            <div style="font-family:'Anton','Arial Black',Arial,sans-serif;font-size:23px;line-height:27px;">{{ event.date_from|date:"j" }}</div>
+          </td>
+          <td style="padding-left:14px;"><div style="font-size:17px;line-height:22px;font-weight:700;">{{ event.name }}</div><div style="font-size:13px;line-height:19px;color:#4a4254;">{{ event.get_date_range_display }} · Stuttgart</div></td>
+        </tr></table>
+        <div style="height:14px;line-height:14px;font-size:0;">&nbsp;</div>
+        {% for p in karte.produkte %}
+        {% if p.addon %}<div style="font-size:15px;line-height:22px;font-weight:600;padding-top:8px;">+ {% if p.anzahl > 1 %}{{ p.anzahl }}x {% endif %}{{ p.titel }}</div>
+        {% else %}<div style="padding-top:6px;"><span class="titel" style="display:inline-block;background:#ff6a00;color:#17121c;font-family:'Anton','Arial Black',Arial,sans-serif;font-size:36px;line-height:42px;text-transform:uppercase;padding:3px 11px;">{% if p.anzahl > 1 %}{{ p.anzahl }}x {% endif %}{{ p.titel }}</span></div>{% endif %}
+        {% endfor %}
+        <div style="height:18px;line-height:18px;font-size:0;">&nbsp;</div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#e6dff6" style="background:#e6dff6;">
+          <tr>
+            <td width="50%" valign="top" style="padding:17px 8px 0 18px;">{% if karte.namen %}<div style="font-size:10px;line-height:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#5f5769;">{% if karte.namen|length > 1 %}{{ t.tickets_fuer }}{% else %}{{ t.ticket_fuer }}{% endif %}</div><div style="font-size:16px;line-height:23px;font-weight:600;">{% for n in karte.namen %}{{ n }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>{% endif %}</td>
+            <td width="50%" valign="top" style="padding:17px 18px 0 8px;"><div style="font-size:10px;line-height:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#5f5769;">{{ t.bestellung }}</div><div style="font-size:16px;line-height:23px;font-weight:600;">{{ order.code }}</div></td>
+          </tr>
+          <tr>
+            <td valign="top" style="padding:13px 8px 17px 18px;"><div style="font-size:10px;line-height:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#5f5769;">{% if event.location %}{{ t.ort }}{% else %}{{ t.ort_offen }}{% endif %}</div><div style="font-size:16px;line-height:23px;font-weight:600;">{% if event.location %}{{ event.location|oneline }}{% else %}{{ t.ort_folgt }}{% endif %}</div></td>
+            <td valign="top" style="padding:13px 18px 17px 8px;">{% if karte.gesamt is not None %}<div style="font-size:10px;line-height:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#5f5769;">{{ t.gesamt }}</div><div style="font-size:16px;line-height:23px;font-weight:600;">{{ karte.gesamt|money:event.currency }}</div>{% endif %}</td>
+          </tr>
+        </table>
+      </td></tr>
+      {% endif %}
+      <tr>
+        <td bgcolor="#17121c" style="background:#17121c;padding:9px 0 9px 28px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td style="font-size:9px;line-height:13px;font-weight:400;letter-spacing:.06em;color:#b8b0c4;">Tickets powered by</td>
+            <td align="right"><img src="{% dai_bild 'mail-giroxtend.png' %}" width="76" alt="BW-Bank GiroXtend" style="display:block;border:0;width:76px;height:auto;color:#f6f2ea;"></td>
+          </tr></table>
+        </td>
+        <td width="28" valign="bottom" bgcolor="#17121c" style="width:28px;background:#17121c;font-size:0;line-height:0;"><div style="width:0;height:0;margin-left:14px;border-left:14px solid #17121c;border-bottom:14px solid #e1d9f7;font-size:0;line-height:0;">&nbsp;</div></td>
+      </tr>
+    </table>
+  </td></tr>
+
+  {% if order %}
+  <tr><td class="pad" style="padding:30px 36px 0;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td bgcolor="#7b3fe4" style="background:#7b3fe4;"><a href="{% if position %}{% abseventurl event "presale:event.order.position" order=order.code secret=position.web_secret position=position.positionid %}{% else %}{% abseventurl event "presale:event.order.open" hash=order.email_confirm_secret order=order.code secret=order.secret %}{% endif %}" style="display:inline-block;padding:20px 8px 20px 26px;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:13px;line-height:18px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#f6f2ea;text-decoration:none;">{% if karte.bezahlt %}{{ t.knopf_ticket }}{% else %}{{ t.knopf_bestellung }}{% endif %}</a></td>
+      <td width="18" valign="bottom" bgcolor="#7b3fe4" style="width:18px;background:#7b3fe4;font-size:0;line-height:0;"><div style="width:0;height:0;margin-left:2px;border-left:16px solid #7b3fe4;border-bottom:16px solid #e1d9f7;font-size:0;line-height:0;">&nbsp;</div></td>
+    </tr></table>
+  </td></tr>
+  {% endif %}
+
+  {% if karte.bezahlt %}
+  <tr><td class="pad" style="padding:46px 36px 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td class="sp" width="50%" valign="top" style="padding-right:14px;">
+        <div style="border-top:1px solid #a99fbd;padding-top:14px;"><span style="background:#7b3fe4;color:#f6f2ea;font-size:11px;line-height:18px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;">{{ t.dein_ticket }}</span></div>
+        <div style="font-size:18px;line-height:25px;font-weight:700;padding:13px 0 5px;">{% if karte.name_aenderbar %}{{ t.name_titel }}{% else %}{{ t.laden_titel }}{% endif %}</div>
+        <div style="font-size:15px;line-height:23px;">{% if karte.name_aenderbar %}{{ t.name_text }}{% else %}{{ t.laden_text }}{% endif %}</div>
+      </td>
+      <td class="sp sp2" width="50%" valign="top" style="padding-left:14px;">
+        {% if not event.location %}
+        <div style="border-top:1px solid #a99fbd;padding-top:14px;"><span style="background:#17121c;color:#f6f2ea;font-size:11px;line-height:18px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;">{{ t.bald_mehr }}</span></div>
+        <div style="font-size:18px;line-height:25px;font-weight:700;padding:13px 0 5px;">{{ t.bald_titel }}</div>
+        <div style="font-size:15px;line-height:23px;">{{ t.bald_text }} <a href="https://daifestival.dance" style="color:#17121c;">daifestival.dance</a>.</div>
+        {% endif %}
+      </td>
+    </tr></table>
+  </td></tr>
+  {% endif %}
+
+  {% if teile.gruss_1 %}
+  <tr><td class="pad" style="padding:50px 36px 0;">
+    <div style="border-top:1px solid #a99fbd;border-bottom:1px solid #a99fbd;padding:26px 0 28px;font-size:29px;line-height:37px;font-weight:500;">{{ teile.gruss_1 }}<div style="font-size:17px;line-height:26px;padding-top:8px;">{{ teile.gruss_2 }}</div></div>
+  </td></tr>
+  {% endif %}
+
+  <tr><td class="pad fuss" style="padding:24px 36px 38px;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:10px;line-height:19px;letter-spacing:.05em;color:#5f5769;">
+    {% if signature %}{{ signature|dai_sauber }}{% endif %}
+    {% if links.impressum %}<a href="{{ links.impressum }}">{{ t.impressum }}</a>{% endif %}{% if links.impressum and links.datenschutz %} · {% endif %}{% if links.datenschutz %}<a href="{{ links.datenschutz }}">{{ t.datenschutz }}</a>{% endif %}{% if links.impressum or links.datenschutz %}<br>{% endif %}
+    {% if order %}{% if position %}{{ t.grund_position }}{% else %}{{ t.grund }}{% endif %}<br>{% endif %}
+    {% include "pretixbase/email/email_footer.html" %}
+  </td></tr>
+</table>
+</td></tr></table>
+</body>
+</html>

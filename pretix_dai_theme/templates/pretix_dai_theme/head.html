@@ -1,0 +1,16 @@
+{% load static %}{% comment %}
+Nur das Vorausladen. Die @font-face-Regeln stehen in dai.css, nicht hier:
+Die Sicherheitsregel von pretix (CSP) verbietet <style> im HTML und
+Schriften von fremden Adressen. Beides war bis 01.12. der Fall, deshalb
+lief der Live-Shop mit Ersatzschriften.
+{% endcomment %}
+<link rel="preload" href="{% static 'pretix_dai_theme/anton-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{% static 'pretix_dai_theme/funnel-display-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ css }}">
+{% comment %}
+Der geteilte Pass-Titel (Begruendung: dai.js). `defer`, damit das Skript
+den Seitenaufbau nicht aufhaelt — es arbeitet ohnehin erst am fertigen
+DOM. Mehrzeilig MUSS `{% comment %}` sein; `{#...#}` gilt in Django nur
+einzeilig und wuerde als Text auf der Seite landen.
+{% endcomment %}
+<script src="{{ js }}" defer></script>

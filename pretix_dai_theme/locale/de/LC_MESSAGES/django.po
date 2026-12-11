@@ -1,0 +1,42 @@
+# Deutsche Texte des D.AI-Themes.
+msgid ""
+msgstr ""
+"Project-Id-Version: pretix-dai-theme\n"
+"Report-Msgid-Bugs-To: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: signals.py
+msgid "All prices include 7% VAT and a 3.5% service fee."
+msgstr "Alle Preise enthalten 7 % MwSt. und 3,5 % Servicegebühr."
+
+#: apps.py
+msgid "D.AI Theme"
+msgstr "D.AI Theme"
+
+#: apps.py
+msgid "Schriften, Farben und Layout des D.AI-Ticketshops."
+msgstr "Schriften, Farben und Layout des D.AI-Ticketshops."
+
+#: signals.py
+msgid ""
+"By clicking \"Place binding order\" you agree to our <a href=\"{agb}\" "
+"target=\"_blank\" rel=\"noopener\">terms and conditions</a> and confirm that "
+"you have read the <a href=\"{datenschutz}\" target=\"_blank\" "
+"rel=\"noopener\">privacy notice</a>."
+msgstr ""
+"Mit Klick auf „Zahlungspflichtig bestellen“ stimmst du unseren <a "
+"href=\"{agb}\" target=\"_blank\" rel=\"noopener\">AGB</a> zu und bestätigst, "
+"die <a href=\"{datenschutz}\" target=\"_blank\" "
+"rel=\"noopener\">Datenschutzhinweise</a> gelesen zu haben."
+
+#: signals.py
+msgid ""
+"By clicking \"Place binding order\" you agree to our terms and conditions "
+"and confirm that you have read the privacy notice."
+msgstr ""
+"Mit Klick auf „Zahlungspflichtig bestellen“ stimmst du unseren AGB zu und "
+"bestätigst, die Datenschutzhinweise gelesen zu haben."

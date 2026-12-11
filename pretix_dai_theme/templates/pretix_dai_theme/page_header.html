@@ -1,0 +1,62 @@
+{% comment %}
+Der Kopf-Block — dasselbe Bild wie `TicketKopf` im Widget
+auf daifestival.dance: Kalenderblatt, Name, Zeitraum, Ort.
+Begruendungen: signals.py und dai.css.
+
+DAS LOGO STEHT RECHTS IM KOPF (Wunsch Veranstalter, 15.09.), nicht mehr oben
+links ueber der Seite: im selben Block wie Kalenderblatt und Name, und
+in Lila statt Orange. Es traegt wieder den Rueckweg auf
+daifestival.dance — den einzigen im ganzen Shop.
+
+Das Bild ist leer: Die Form kommt als Maske aus dem CSS, die Farbe aus
+einem Token. So bleibt das Logo faerbbar, ohne dass eine zweite Datei
+gepflegt werden muss.
+
+ACHTUNG, `{#...#}` GEHT HIER NICHT: Django kennt diese Klammer nur
+EINZEILIG. Ein mehrzeiliger Kommentar darin wird nicht als Kommentar
+erkannt, sondern als Text ausgegeben — er stand am 11.09. oben auf jeder
+Shop-Seite. Mehrzeilig braucht `{% comment %}`.
+
+`.container` von Bootstrap haelt den Kopf in derselben Spaltenbreite wie
+den Seiteninhalt. Der Haken haengt ausserhalb von pretix' eigenem
+Container, ohne diese Klasse liefe er ueber die ganze Fensterbreite.
+{% endcomment %}
+<div class="container dai-kopfzone">
+  {% if event.date_from %}
+    <header class="dai-kopf">
+      <p class="dai-blatt" aria-hidden="true">
+        <span class="dai-monat">{{ event.date_from|date:"M"|upper }}</span>
+        <span class="dai-tag">{{ event.date_from|date:"j" }}</span>
+        {% if event.date_to %}
+          <span class="dai-strich"></span>
+          <span class="dai-tag">{{ event.date_to|date:"j" }}</span>
+        {% endif %}
+      </p>
+
+      <div class="dai-kopf-text">
+        <p class="dai-kopf-name">
+          {% if shop_url %}<a href="{{ shop_url }}">{{ event.name }}</a>{% else %}{{ event.name }}{% endif %}
+        </p>
+        <p class="dai-kopf-zeile">{{ event.get_date_range_display }}</p>
+        {% if event.location %}<p class="dai-kopf-ort">{{ event.location }}</p>{% endif %}
+      </div>
+
+      <a class="dai-kopf-logo" href="https://daifestival.dance" title="daifestival.dance">
+        <span class="sr-only">d.ai Festival</span>
+      </a>
+    </header>
+  {% endif %}
+
+  {% comment %}
+  Das Partner-Band: dieselbe dunkle Leiste wie unten auf dem Ticket-PDF.
+  Steht auf jeder Shop-Seite, auch ohne Event-Kopf. Texte und Logo-Pfad
+  kommen aus signals.py (_partner_band).
+  {% endcomment %}
+  <aside class="dai-partner" aria-label="BW-Bank GiroXtend">
+    <p class="dai-partner-angebot">{{ partner_angebot }}</p>
+    <p class="dai-partner-marke">
+      <span class="dai-partner-label">{{ partner_label }}</span>
+      <img class="dai-partner-logo" src="{{ partner_logo }}" alt="BW-Bank GiroXtend" width="400" height="141">
+    </p>
+  </aside>
+</div>

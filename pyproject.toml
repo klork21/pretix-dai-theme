@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pretix-dai-theme"
+version = "0.1.0"
+description = "D.AI – Theme (Schriften, Farben, Layout) für pretix"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.entry-points."pretix.plugin"]
+pretix_dai_theme = "pretix_dai_theme:PretixPluginMeta"
+
+[tool.setuptools.packages.find]
+include = ["pretix_dai_theme*"]
+
+[tool.setuptools.package-data]
+# Die .mo entsteht erst im Docker-Build aus der .po (msgfmt);
+# beide muessen mitinstalliert werden, sonst findet Django die
+# Uebersetzung nicht.
+pretix_dai_theme = ["static/**/*", "templates/**/*", "locale/**/*"]

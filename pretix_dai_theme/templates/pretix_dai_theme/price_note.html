@@ -1,0 +1,39 @@
+{% comment %}
+Der Pflichthinweis zu den Preisen, eingehaengt ueber `html_footer`
+(signals.py) — er steht damit auf JEDER Shop-Seite: Produktliste,
+Warenkorb, Checkout, Bestellung.
+
+STATISCHER TEXT, KEINE ZAHL AUS EINER RECHNUNG. Was der Kunde zahlt,
+sagt pretix; das Theme sagt nur, was in diesen Betraegen enthalten ist.
+
+DER TEXT WIRD IN PYTHON UEBERSETZT, nicht hier mit `{% trans %}`.
+Grund (gefunden am 25.09.): Djangos Template-Tag uebersetzt Literale
+mit einem PROZENTZEICHEN nicht — „Total" wird zu „Gesamt", aber
+„… 7% VAT …" bleibt englisch stehen, ohne Fehlermeldung. Dasselbe
+`gettext()` aus Python heraus liefert die Uebersetzung korrekt. Da der
+Satz zwei Prozentangaben braucht, kommt er fertig uebersetzt aus
+signals.py.
+{% endcomment %}
+<p class="dai-preishinweis">{{ hinweis }}</p>
+
+{% comment %}
+DIE ZUSTIMMUNG ZU DEN AGB — als Hinweis ueber dem Bestell-Knopf, nicht
+als Kruez-Kaestchen (Entscheidung Veranstalter, 25.09.).
+
+pretix kennt nur Pflicht-Checkboxen (`confirm_texts` werden als
+`<input required>` gerendert). Der Hinweis ist deshalb unser eigener
+Baustein: Er liegt hier versteckt und wird von dai.js auf der
+Pruefen-Seite direkt ueber den Knopf gesetzt.
+
+WARUM DAS RECHTLICH TRAEGT: Fuer die Einbeziehung von AGB verlangt
+§ 305 BGB einen ausdruecklichen Hinweis und die Moeglichkeit, sie zur
+Kenntnis zu nehmen — beides ist erfuellt, wenn der Hinweis unmittelbar
+beim Bestell-Knopf steht und die Texte verlinkt sind. Ein Haekchen ist
+nicht vorgeschrieben. Es waere der sicherere Weg, weil es die
+Zustimmung dokumentiert; diese Abwaegung liegt bei Veranstalter und ist
+getroffen.
+
+Der Satz nennt den Knopf beim Namen, damit klar ist, welche Handlung
+die Zustimmung ausloest.
+{% endcomment %}
+<div class="dai-zustimmung-quelle" hidden>{{ zustimmung }}</div>
