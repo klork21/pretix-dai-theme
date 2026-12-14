@@ -76,17 +76,9 @@ def _partner_band():
     unuebersetzt (siehe add_footer). Die Sprache kommt deshalb direkt aus
     der aktiven Sprache der Anfrage — Deutsch (Sie und Du) oder Englisch.
     """
-    from django.utils.translation import get_language
-
-    deutsch = (get_language() or "de").startswith("de")
     return {
         "partner_logo": static("pretix_dai_theme/bw-bank-giroxtend-weiss.png"),
         "partner_label": "Tickets powered by",
-        "partner_angebot": (
-            "GiroXtend-Kund:innen sparen 30 % mit ihrem Code"
-            if deutsch
-            else "GiroXtend customers save 30% with their code"
-        ),
     }
 
 
