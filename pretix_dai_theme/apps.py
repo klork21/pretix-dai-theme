@@ -28,4 +28,4 @@ class PluginApp(PluginConfig):
         compatibility = "pretix>=2024.1"
 
     def ready(self):
-        from . import eine_mail, signals  # noqa: F401
+        from . import eine_mail, messung, signals  # noqa: F401
