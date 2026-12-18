@@ -9,27 +9,35 @@ festen Liste (`_seite`). Was nicht auf der Liste steht, wird nicht
 gemeldet. Zugleich laeuft so kein fremdes Skript im Shop: messung.js
 liegt bei uns und schickt nur vier Felder an die Plausible-Schnittstelle.
 
-WANN EIN KAUF ZAEHLT: Wenn die Bestellung bezahlt ist UND der Browser, der
-sie bezahlt hat, die Bestellseite sieht. `?paid=yes` allein reicht nicht:
-PAYONE bestaetigt ueber einen eigenen Rueckruf, der auch erst nach der
-Rueckkehr des Kaeufers eintreffen kann. Dann wartet messung.js kurz
-(`data-warten`). Wer spaeter den Link aus der Mail oeffnet, zaehlt nicht.
-Gemerkt wird das in der Shop-Sitzung, die es ohnehin gibt; es wird nichts
-zusaetzlich auf dem Geraet gespeichert.
+WANN EIN KAUF ZAEHLT: Sobald die Bestellung bezahlt ist, meldet der SERVER
+den Kauf (kaufmeldung.py, seit 18.12.2026). Vorher zaehlte er nur, wenn der
+Kaeufer auf die Bestellseite zurueckkam; aus dem Instagram-Browser mit
+PayPal kam fast niemand zurueck. Die Bestellseite meldet weiter nur ihren
+Seitenaufruf.
 """
+import json
 import logging
 from urllib.parse import urlsplit
 
+import requests
 from django.dispatch import receiver
 from django.template.loader import get_template
 from django.templatetags.static import static
+from django.utils.timezone import now
+from django_scopes import scopes_disabled
 
-from pretix.presale.signals import html_head, process_response
+from pretix.base.models import Order
+from pretix.base.services.tasks import TransactionAwareTask
+from pretix.base.signals import order_paid, periodic_task
+from pretix.celery_app import app
+from pretix.helpers.http import get_client_ip
+from pretix.presale.signals import html_head, order_meta_from_request, process_response
+
+from . import kaufmeldung
 
 logger = logging.getLogger(__name__)
 
 PLAUSIBLE = "https://plausible.io"
-GEMELDET = "dai_messung_gemeldet"
 
 
 def _plausible_domain(sender, request):
@@ -66,34 +74,6 @@ def _seite(request):
     return None
 
 
-def _kauf(sender, request):
-    """(kauf, warten) fuer die Bestellseite."""
-    if request.resolver_match.url_name != "event.order":
-        return False, False
-    kwargs = request.resolver_match.kwargs
-    order = sender.orders.filter(
-        code=kwargs.get("order"), secret__iexact=kwargs.get("secret")
-    ).first()
-    if order is None:
-        return False, False
-
-    selbst_bezahlt = (
-        request.session.get("payment_payone_order_secret") == order.secret
-        or "paid" in request.GET
-        or "thanks" in request.GET
-    )
-    gemeldet = request.session.get(GEMELDET, [])
-    if not selbst_bezahlt or order.code in gemeldet:
-        return False, False
-
-    if order.status == order.STATUS_PAID:
-        request.session[GEMELDET] = [*gemeldet, order.code][-20:]
-        return True, False
-    if order.status == order.STATUS_PENDING:
-        return False, order.payments.filter(state="pending").exists()
-    return False, False
-
-
 @receiver(html_head, dispatch_uid="dai_theme_messung_head")
 def add_messung(sender, request=None, **kwargs):
     # Auf der Zahlungsseite laeuft nichts, was dort nicht gebraucht wird
@@ -105,7 +85,6 @@ def add_messung(sender, request=None, **kwargs):
         seite = _seite(request) if domain else None
         if not seite:
             return ""
-        kauf, warten = _kauf(sender, request)
     except Exception:
         # Eine Statistik darf nie den Verkauf stoeren.
         logger.exception("Messung uebersprungen")
@@ -117,8 +96,6 @@ def add_messung(sender, request=None, **kwargs):
             "js": static("pretix_dai_theme/messung.js"),
             "domain": domain,
             "seite": seite,
-            "kauf": kauf,
-            "warten": warten,
         }
     )
 
@@ -138,3 +115,87 @@ def allow_plausible(sender, request=None, response=None, **kwargs):
     _merge_csp(csp, {"connect-src": [PLAUSIBLE]})
     response["Content-Security-Policy"] = _render_csp(csp)
     return response
+
+
+# --- Kauf vom Server melden (kaufmeldung.py) --------------------------------
+
+
+@receiver(order_meta_from_request, dispatch_uid="dai_theme_kauf_merken")
+def kauf_merken(sender, request=None, **kwargs):
+    """Beim Anlegen der Bestellung: Ziel der Meldung, IP und Browser merken."""
+    if request is None:
+        return {}
+    try:
+        domain = _plausible_domain(sender, request)
+        shop = request.scheme + "://" + request.get_host()
+        return kaufmeldung.merken(domain, shop, get_client_ip(request), request.headers.get("User-Agent", ""))
+    except Exception:
+        logger.exception("Kauf nicht gemerkt")
+        return {}
+
+
+@receiver(order_paid, dispatch_uid="dai_theme_kauf_bezahlt")
+def kauf_bezahlt(sender, order=None, **kwargs):
+    if order is None or order.testmode:
+        return
+    try:
+        if kaufmeldung.SCHLUESSEL in (order.meta_info or ""):
+            # Laeuft erst, wenn die Zahlung in der Datenbank steht.
+            kauf_melden.apply_async(args=(order.pk,))
+    except Exception:
+        logger.exception("Kaufmeldung nicht eingeplant")
+
+
+def _meta(order):
+    try:
+        return json.loads(order.meta_info) if order.meta_info else {}
+    except (TypeError, ValueError):
+        return {}
+
+
+def _vergessen(order, meta):
+    order.meta_info = json.dumps(kaufmeldung.vergessen(meta))
+    order.save(update_fields=["meta_info"])
+
+
+@app.task(base=TransactionAwareTask, bind=True, max_retries=3, default_retry_delay=120, acks_late=True)
+def kauf_melden(self, order_pk):
+    with scopes_disabled():
+        order = Order.objects.filter(pk=order_pk).first()
+        if order is None:
+            return
+        meta = _meta(order)
+        teile = kaufmeldung.meldung(meta)
+        if teile is None:
+            return  # schon gemeldet oder nichts gemerkt
+        url, daten, kopf = teile
+        try:
+            antwort = requests.post(url, json=daten, headers=kopf, timeout=10)
+        except requests.RequestException as fehler:
+            if self.request.retries < self.max_retries:
+                raise self.retry(exc=fehler)
+            logger.warning("Kaufmeldung an Plausible gescheitert: %s", fehler)
+            _vergessen(order, meta)
+            return
+        if antwort.status_code >= 500 and self.request.retries < self.max_retries:
+            raise self.retry()
+        if antwort.status_code >= 300:
+            logger.warning("Plausible lehnt Kaufmeldung ab: HTTP %s", antwort.status_code)
+        _vergessen(order, meta)
+
+
+@receiver(periodic_task, dispatch_uid="dai_theme_kauf_aufraeumen")
+def kauf_aufraeumen(sender, **kwargs):
+    """IP und Browser nie laenger als zwei Tage halten, auch bei unbezahlten Bestellungen."""
+    try:
+        with scopes_disabled():
+            alt = Order.objects.filter(
+                datetime__lt=now() - kaufmeldung.AUFBEWAHRUNG,
+                meta_info__contains=kaufmeldung.SCHLUESSEL,
+            )
+            for order in alt.iterator():
+                meta = _meta(order)
+                if kaufmeldung.SCHLUESSEL in meta:
+                    _vergessen(order, meta)
+    except Exception:
+        logger.exception("Aufraeumen der Kaufmeldungen gescheitert")

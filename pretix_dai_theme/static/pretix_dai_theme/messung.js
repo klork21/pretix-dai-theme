@@ -1,5 +1,5 @@
 /* ============================================================
-   D.AI Ticketshop: Seitenaufrufe und Kaeufe an Plausible melden.
+   D.AI Ticketshop: Seitenaufrufe an Plausible melden.
 
    Der Pfad kommt bereinigt vom Server (messung.py), NIE aus
    location.pathname: Dort steht auf Bestellseiten der geheime
@@ -53,24 +53,7 @@
     } catch (e) { /* Statistik darf nie stoeren. */ }
   }
 
+  // Kaeufe meldet seit 18.12.2026 der Server (kaufmeldung.py), auch wenn
+  // niemand nach dem Bezahlen zurueckkommt. Hier nur der Seitenaufruf.
   melden('pageview');
-  if (tag.dataset.kauf === '1') melden('Ticket gekauft');
-
-  // Die Zahlung ist durch, PAYONE hat sie dem Shop aber noch nicht
-  // bestaetigt: dieselbe Seite ein paar Mal leise nachfragen.
-  var pausen = tag.dataset.warten === '1' ? [3, 5, 10, 20, 30, 60] : [];
-  function nachfragen() {
-    if (!pausen.length) return;
-    window.setTimeout(function () {
-      fetch(window.location.href, { credentials: 'same-origin' })
-        .then(function (antwort) { return antwort.text(); })
-        .then(function (html) {
-          var neu = new DOMParser().parseFromString(html, 'text/html').getElementById('dai-messung');
-          if (neu && neu.dataset.kauf === '1') melden('Ticket gekauft');
-          else if (neu && neu.dataset.warten === '1') nachfragen();
-        })
-        .catch(function () {});
-    }, pausen.shift() * 1000);
-  }
-  nachfragen();
 })();
